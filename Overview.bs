@@ -1009,11 +1009,8 @@ parse any other parts of the CFF/CFF2 table.
 Note: that in some cases a CFF or CFF2 table may be added or changed by a table keyed patch. In these cases the patch
 will need to also add or update the charstrings offset to reflect the new or changed contents.
 
-CFF or CFF2 subroutinization is compatible with the incremental font transfer. However, naive subroutinization will tend
-to reduce patch size while increasing the size of the initial file. Also, WOFF2 has often been shown to compress a
-non-subroutinized font more effectively than its subroutinized equivalent (at the cost of a significantly larger
-uncompressed file).  Therefore, it is recommended that subroutinzation either be avoided, used moderately, or customized
-to the specific needs of IFT.
+Note: CFF or CFF2 subroutinization is compatible with incremental font transfer, but applying it can work against the
+specification's goal of reducing network transfer size. See [[#encoding-considerations]].
 
 Patch Map Table {#patch-map-table}
 ----------------------------------
@@ -2577,6 +2574,21 @@ when loading the patches for two or more segments.  There are five main strategi
 5.  Lastly, the common glyph can be moved into the initial font. This avoids increasing segment sizes and duplicating the glyph data,
      but will increase the size of the initial font. It also means that the glyph's data is always loaded, even when not needed. This
      can be useful for glyphs that are required in many segments or are otherwise complicating the segmentation.
+
+<b>CFF or CFF2 subroutinization</b>
+
+As noted in [[#cff]], subroutinization is compatible with incremental font transfer but simply applying it in the normal way can
+work against the goals of the specification, because the Subr INDEXes in the initial CFF/CFF2 might contain charstring fragments
+from glyphs that are never downloaded. It is also notable that the brotli compression used in WOFF2 has often been shown to compress
+a non-subroutinized font more effectively than its subroutinized equivalent. Therefore it is a reasonable choice to just skip
+subroutinization entirely.
+
+However, the performance of brotli when compressing whole font files can be a misleading metric when it comes to glyph-keyed
+patches, because unlike table-keyed patches these are not compressed relative to a shared brotli dictionary. Therefore a careful
+choice of subrs, such as those chosen only from glyphs associated with high-frequency code points, or only those common to a
+high proportion of glyphs in the font, could still tend to reduce the compressed sizes of glyph-keyed patches while not
+counter-productively increasing the overall number of bytes transferred. In effect, subrs can function analogously to a shared
+dictionary not otherwise available.
 
 <b>Pre-loading data in the Initial Font</b>
 
